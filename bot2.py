@@ -1,4 +1,7 @@
-import logging, re, random, asyncio
+import logging, re, random, asyncio, os
+from http.server import SimpleHTTPRequestHandler
+from socketserver import TCPServer
+import threading
 from telegram import Update, ChatPermissions, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ApplicationBuilder, ContextTypes, MessageHandler, CallbackQueryHandler, filters
 
@@ -12,7 +15,7 @@ OMAR_USER_ID, OMAR_USERNAME, CHANNEL_USERNAME, CHANNEL_LINK = 8694000475, "@Lere
 DEV_SIGNATURE = "--- المطور عمر ---"
 RULES_TEXT = "قوانين المجموعة: يمنع نشر الروابط والاعلانات والشتائم الكفرية وإعادة التوجيه."
 BLACK_RESPONSES = ["شو بدك هلق؟ حل عني وعن سماي 😡", "نعم يا فصعون القروب شو بدك؟ 🤨", "سد حنكك هلق مو فاضيلك عم اطبخ 🤫", "مين نادى بلاك؟ روح نام بكرا عندك مدرسة 🥱"]
-CULTURAL_QUESTIONS = [{"q": "ما هو اطول نهر في العالم؟", "a": "النيل"}, {"q": "ما هي عاصمة فرنسا？", "a": "باريس"}]
+CULTURAL_QUESTIONS = [{"q": "ما هو اطول نهر في العالم؟", "a": "النيل"}, {"q": "ما هي عاصمة فرنسا؟", "a": "باريس"}]
 
 async def delete_msg_after_timer(context, chat_id, message_id, seconds):
     await asyncio.sleep(seconds)
@@ -44,7 +47,7 @@ async def handle_check_subscription_button(update: Update, context: ContextTypes
     await query.answer()
     user = query.from_user
     chat_id = update.effective_chat.id
-    user_key = f"{chat_id}_{user.id}"
+    user_key = f"Check_{user.id}"
     
     try:
         channel_member = await context.bot.get_chat_member(chat_id=CHANNEL_USERNAME, user_id=user.id)
@@ -87,7 +90,7 @@ async def filter_and_protect_group(update: Update, context: ContextTypes.DEFAULT
             if channel_member.status in ["left", "kicked"]:
                 await update.message.delete()
                 
-                user_key = f"{chat_id}_{user.id}"
+                user_key = f"Check_{user.id}"
                 if user_key in pending_subscribe_msgs:
                     try: await context.bot.delete_message(chat_id=chat_id, message_id=pending_subscribe_msgs[user_key])
                     except Exception: pass
@@ -184,7 +187,4 @@ async def filter_and_protect_group(update: Update, context: ContextTypes.DEFAULT
     elif is_insult and user.id != OMAR_USER_ID:
         try: await context.bot.send_message(chat_id=OMAR_USER_ID, text=f"📝 تقرير لعمر: شتيمة بالجروب من: {user.first_name} قال: {update.message.text}")
         except Exception: pass
-
-async def post_init_callback(application):
-    print("🚀 البوت المتطور المفتوح بدون شرطة جاهز ويعمل الآن بنجاح...")
 
